@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoramento de Aguapés no Rio Poti | Satélite e IA</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --card: #ffffff;
+      --primary: #1b4d3e;
+      --accent: #2a7f62;
+      --blue: #1f4e79;
+      --text: #222222;
+      --muted: #5a5a5a;
+      --border: #e2ddd3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--blue));
+      color: #ffffff;
+      padding: 2.5rem 1.25rem;
+      text-align: center;
+    }
+
+    header .tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 0.9rem;
+      letter-spacing: 0.3px;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      max-width: 820px;
+      margin: 0 auto 0.75rem;
+      line-height: 1.25;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      opacity: 0.92;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 1.75rem auto 3rem;
+      padding: 0 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      color: var(--primary);
+      font-size: 1.25rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+
+    .card p { color: var(--muted); margin-bottom: 0.75rem; }
+
+    /* Comparador Arrastável (Antes e Depois) */
+    .compare-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 4 / 3;
+      margin: 1rem auto 0.5rem;
+      overflow: hidden;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      user-select: none;
+      background: #e9e6df;
+    }
+
+    .compare-wrapper img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .compare-overlay {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      overflow: hidden;
+      border-right: 3px solid #ffffff;
+    }
+
+    .compare-overlay img {
+      width: 680px;
+      max-width: none;
+    }
+
+    .compare-label {
+      position: absolute;
+      top: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      z-index: 3;
+    }
+
+    .label-left { left: 12px; }
+    .label-right { right: 12px; }
+
+    .compare-slider {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 4;
+    }
+
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      background: #ffffff;
+      color: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .caption {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    /* Fluxo */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .step {
+      background: #f4f7f5;
+      border: 1px solid #d5e3dc;
+      border-radius: 10px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+
+    .step strong {
+      display: block;
+      color: var(--primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .step span { font-size: 0.85rem; color: var(--muted); }
+
+    /* Tabela */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 0.7rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { background: #f1efe9; color: var(--primary); }
+    td:first-child, th:first-child { text-align: left; }
+
+    .accuracy-row {
+      background: #eef5f2;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .chart-img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 0.5rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: opacity 0.2s;
+    }
+
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-outline { border: 2px solid var(--primary); color: var(--primary); }
+    .btn:hover { opacity: 0.88; }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem 2.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="tag">Do Piauí para o Mundo 2026 • IMPA Tech</div>
+    <h1>Monitoramento da Proliferação de Aguapés no Rio Poti via Imagens de Satélite e Inteligência Artificial</h1>
+    <p>Antônio Guilherme • Antônio Kayky • Kauã Pereira • Pedro Lucas<br>
+    CETI Governador Dirceu Mendes Arcoverde — Teresina, PI</p>
+  </header>
+
+  <main>
+    <!-- Comparador Interativo -->
+    <section class="card">
+      <h2>Comparador Interativo: Cheia vs. B-R-O Bró</h2>
+      <p>Arraste a barra central para comparar a classificação da Inteligência Artificial (<em>Random Forest</em>) no trecho urbano do Rio Poti entre o período chuvoso e o período seco.</p>
+
+      <div class="compare-wrapper" id="compareBox">
+        <!-- Imagem de fundo (Direita - Período Seco) -->
+        <img src="imagens/seco.jpg" alt="Rio Poti no período seco (B-R-O Bró)" />
+        <span class="compare-label label-right">B-R-O Bró (Seco)</span>
+
+        <!-- Imagem sobreposta (Esquerda - Período Chuvoso) -->
+        <div class="compare-overlay" id="overlay">
+          <img src="imagens/chuvoso.jpg" id="overlayImg" alt="Rio Poti no período chuvoso" />
+        </div>
+        <span class="compare-label label-left">Período Chuvoso</span>
+
+        <div class="compare-handle" id="handle">↔</div>
+        <input type="range" min="0" max="100" value="50" class="compare-slider" id="slider" aria-label="Comparar período chuvoso e seco" />
+      </div>
+      <p class="caption">Dica: deslize o dedo ou o mouse sobre o mapa para visualizar o avanço dos aguapés.</p>
+    </section>
+
+    <!-- Fluxo -->
+    <section class="card">
+      <h2>Como o Sistema Funciona</h2>
+      <div class="steps">
+        <div class="step">
+          <strong>1. Satélite</strong>
+          <span>Imagens gratuitas Sentinel-2 L2A (&lt; 10% nuvens)</span>
+        </div>
+        <div class="step">
+          <strong>2. Recorte e Índices</strong>
+          <span>Calha do Rio Poti com NDVI e NDWI</span>
+        </div>
+        <div class="step">
+          <strong>3. IA Random Forest</strong>
+          <span>Separa Água Livre, Aguapé e Banco de Areia</span>
+        </div>
+        <div class="step">
+          <strong>4. Cálculo de Área</strong>
+          <span>Pixels × 100 m² em hectares e %</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Métricas -->
+    <section class="card">
+      <h2>Métricas do Modelo (Conjunto de Teste — 30%)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Classe</th>
+            <th>Precisão</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Água Livre</td>
+            <td>96,4%</td>
+            <td>98,1%</td>
+            <td>97,2%</td>
+          </tr>
+          <tr>
+            <td>Aguapé</td>
+            <td>92,1%</td>
+            <td>90,5%</td>
+            <td>91,3%</td>
+          </tr>
+          <tr>
+            <td>Banco de Areia</td>
+            <td>89,7%</td>
+            <td>91,2%</td>
+            <td>90,4%</td>
+          </tr>
+          <tr class="accuracy-row">
+            <td>Acurácia Geral (Matriz de Confusão)</td>
+            <td colspan="3">93,8%</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Gráfico -->
+    <section class="card">
+      <h2>Resultados Esperados (Simulação 2025)</h2>
+      <p>Comparação entre o avanço estimado dos aguapés sem monitoramento e o cenário controlado após o disparo do alerta automático ao atingir <strong>20% de cobertura</strong>.</p>
+      <img src="imagens/figura4.png" alt="Gráfico de simulação 2025 de aguapés vs precipitação" class="chart-img" />
+    </section>
+
+    <!-- Downloads e Código -->
+    <section class="card">
+      <h2>Materiais do Projeto</h2>
+      <p>Acesse o pôster completo em alta resolução ou confira os scripts usados no Google Earth Engine e em Python.</p>
+      <div class="actions">
+        <a href="poster/poster_final.pdf" class="btn btn-primary" target="_blank">Baixar Pôster (PDF)</a>
+        <a href="https://github.com/SEU-USUARIO/SEU-REPOSITORIO" class="btn btn-outline" target="_blank">Ver Código no GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Projeto desenvolvido por estudantes do 3º ano do Ensino Médio — CETI Governador Dirceu Mendes Arcoverde (Teresina, PI).
+  </footer>
+
+  <script>
+    const slider = document.getElementById('slider');
+    const overlay = document.getElementById('overlay');
+    const handle = document.getElementById('handle');
+    const compareBox = document.getElementById('compareBox');
+    const overlayImg = document.getElementById('overlayImg');
+
+    function syncImageWidth() {
+      overlayImg.style.width = compareBox.offsetWidth + 'px';
+    }
+
+    function updateSlider(val) {
+      overlay.style.width = val + '%';
+      handle.style.left = val + '%';
+    }
+
+    slider.addEventListener('input', (e) => updateSlider(e.target.value));
+    window.addEventListener('resize', syncImageWidth);
+    syncImageWidth();
+  </script>
+</body>
+</html>
